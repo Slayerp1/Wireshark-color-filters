@@ -1,0 +1,99 @@
+# DNS Tunnelling Detection
+
+---
+
+## Why Detect DNS Tunnelling?
+
+- C2 communication
+- Data exfiltration
+- Bypasses firewalls
+- Malware communication
+
+---
+
+## Long DNS Queries (HIGH RISK)
+
+```
+Name: DNS Tunnelling - Long Query
+Filter: dns.qry.name.len > 15 and !mdns
+Color: Dark Orange
+Background: [65535,35980,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Encoded commands in DNS subdomains
+When to use: C2 and exfiltration detection
+Why >15 chars: Normal domains are short, encoded = long
+
+---
+
+## Known C2 Tools (CRITICAL)
+
+```
+Name: DNS C2 - dnscat Detected
+Filter: dns contains "dnscat"
+Color: Bright Red
+Background: [56797,5140,15420]
+Foreground: [65535,65535,65535]
+```
+What it detects: dnscat, dns2tcp, iodine signatures
+When to use: Known tool detection
+
+---
+
+## DNS Monitor
+
+```
+Name: DNS Traffic - Monitor
+Filter: dns and !mdns
+Color: Light Cyan
+Background: [57344,65535,65535]
+Foreground: [0,0,0]
+```
+What it detects: All DNS traffic (excluding local)
+When to use: General DNS monitoring
+
+---
+
+## Size Comparison
+
+```
+Normal DNS Queries:
+"google.com"        = 10 chars ✅ Light Cyan
+"facebook.com"      = 12 chars ✅ Light Cyan
+"github.com"        = 10 chars ✅ Light Cyan
+
+Suspicious Queries:
+"aHR0cDovL21hbGljaW91cy5jb20vcGF5bG9hZA.evil.com" = 45 chars 🚨 ORANGE
+"ZW5jb2RlZC1jb21tYW5kcy5tYWxpY2lvdXM.c2.net"      = 42 chars 🚨 ORANGE
+
+Decoded:
+"http://malicious.com/payload"
+"encoded-commands.malicious"
+```
+
+---
+
+## Example Detection
+
+```
+Packet #550: DNS query "google.com" (10 chars) ← Light Cyan ✅
+Packet #560: DNS query "aHR0cDovL21hbGljaW91cy5jb20.evil.com" (35 chars) ← ORANGE 🚨
+
+Pattern: Base64-encoded subdomain
+Purpose: C2 communication or data theft
+Action: Block DNS server, investigate source
+```
+
+---
+
+## Quick Investigation
+
+```bash
+# Apply filter
+dns.qry.name.len > 15 and !mdns
+
+# Orange packets = possible C2 or exfiltration
+# Check query contents
+# Decode Base64 if present
+# Block destination DNS server
+```

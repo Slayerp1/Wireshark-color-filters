@@ -1,0 +1,116 @@
+# Host Identification Rules
+
+---
+
+## Why Track Hosts?
+
+- Network mapping
+- User tracking
+- Device inventory
+- Anomaly detection
+
+---
+
+## DHCP Filters (Blue Shades)
+
+---
+
+### DHCP Request
+
+```
+Name: DHCP Request - Hostname Info
+Filter: dhcp.option.dhcp == 3
+Color: Light Blue
+Background: [44461,55512,59110]
+Foreground: [0,0,0]
+```
+What it contains: Hostname, requested IP
+When to use: New device detection
+
+---
+
+### DHCP ACK
+
+```
+Name: DHCP ACK - Accepted
+Filter: dhcp.option.dhcp == 5
+Color: Medium Blue
+Background: [16705,26985,57825]
+Foreground: [65535,65535,65535]
+```
+What it contains: Assigned IP, lease time
+When to use: IP assignment confirmation
+
+---
+
+### DHCP NAK
+
+```
+Name: DHCP NAK - Denied
+Filter: dhcp.option.dhcp == 6
+Color: Dark Blue
+Background: [0,0,35723]
+Foreground: [65535,65535,65535]
+```
+What it means: IP conflict or denial
+When to use: Rejected request detection
+
+---
+
+## NetBIOS Filter (Purple)
+
+```
+Name: NetBIOS Name Query
+Filter: nbns
+Color: Purple
+Background: [32896,0,32896]
+Foreground: [65535,65535,65535]
+```
+What it detects: Computer name queries
+When to use: Windows computer identification
+
+---
+
+## Kerberos Filters (Green Shades)
+
+---
+
+### User Authentication
+
+```
+Name: Kerberos - User Auth
+Filter: kerberos.CNameString and !(kerberos.CNameString contains "$")
+Color: Light Green
+Background: [37008,61166,37008]
+Foreground: [0,0,0]
+```
+What it shows: Username, domain, login time
+When to use: User login tracking
+Excludes: Computer accounts (ending in $)
+
+---
+
+### All Kerberos
+
+```
+Name: Kerberos Protocol
+Filter: kerberos
+Color: Dark Green
+Background: [0,26214,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: All Kerberos traffic
+When to use: All authentication monitoring
+
+---
+
+## Custom Columns to Add
+
+```
+DHCP Hostname:    dhcp.option.hostname
+Source MAC:       eth.src
+Dest MAC:         eth.dst
+NetBIOS Name:     nbns.name
+Kerberos User:    kerberos.CNameString
+Kerberos Realm:   kerberos.realm
+```

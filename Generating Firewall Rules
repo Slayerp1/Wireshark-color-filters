@@ -1,0 +1,148 @@
+# Generating Firewall Rules
+
+---
+
+## Wireshark Built-in Feature
+
+**How to Access:**
+```
+1. Select packet from attacker
+2. Tools → Firewall ACL Rules
+3. Choose firewall type
+4. Copy generated rules
+5. Implement on firewall
+```
+
+**Supported Firewalls:**
+- Netfilter (iptables) — Linux
+- Cisco IOS — Cisco routers
+- IP Filter (ipfilter) — Unix/BSD
+- IPFirewall (ipfw) — FreeBSD
+- Packet Filter (pf) — OpenBSD/macOS
+- Windows Firewall (netsh) — Windows
+
+---
+
+## Block Nmap Scanner
+
+**Detection:**
+```
+Filter: tcp.flags.syn==1 and ip.src==203.0.113.50
+Color: RED packets everywhere
+Pattern: Sequential port scanning
+```
+
+**iptables Rule:**
+```bash
+sudo iptables -A INPUT -s 203.0.113.50 -j DROP
+sudo iptables -A OUTPUT -d 203.0.113.50 -j DROP
+```
+
+**Cisco IOS Rule:**
+```
+access-list 10 deny 203.0.113.50
+interface GigabitEthernet0/0
+ ip access-group 10 in
+```
+
+**Windows Firewall:**
+```cmd
+netsh advfirewall firewall add rule name="Block Nmap" dir=in action=block remoteip=203.0.113.50
+```
+
+---
+
+## Block ARP Poisoner
+
+**Detection:**
+```
+Filter: arp.duplicate-address-detected
+Color: DARK RED
+Attacker MAC: 00:0c:29:e2:18:b4
+```
+
+**iptables Rule:**
+```bash
+# Block by MAC address
+sudo iptables -A INPUT -m mac --mac-source 00:0c:29:e2:18:b4 -j DROP
+
+# Static ARP for gateway
+sudo arp -s 192.168.0.1 c4:e9:0a:be:0f:92
+
+# Enable ARP protection
+echo 1 | sudo tee /proc/sys/net/ipv4/conf/all/arp_filter
+```
+
+---
+
+## Block ICMP Tunnelling
+
+**Detection:**
+```
+Filter: data.len > 64 and icmp
+Color: MAGENTA
+Source: 192.168.1.50
+Size: 542 bytes (8.5x normal)
+```
+
+**iptables Rule:**
+```bash
+# Block large ICMP
+sudo iptables -A OUTPUT -p icmp -m length --length 100: -j DROP
+
+# Allow normal ping only
+sudo iptables -A OUTPUT -p icmp --icmp-type echo-request -m length --length :98 -j ACCEPT
+sudo iptables -A OUTPUT -p icmp -j DROP
+
+# Block specific host
+sudo iptables -A OUTPUT -s 192.168.1.50 -p icmp -j DROP
+```
+
+---
+
+## Block DNS C2 Server
+
+**Detection:**
+```
+Filter: dns.qry.name.len > 15
+Color: ORANGE
+Destination: 198.51.100.50
+Pattern: Base64 encoded queries
+```
+
+**iptables Rule:**
+```bash
+# Block malicious DNS server
+sudo iptables -A OUTPUT -d 198.51.100.50 -p udp --dport 53 -j DROP
+
+# Force trusted DNS only
+sudo iptables -A OUTPUT -p udp --dport 53 -d 8.8.8.8 -j ACCEPT
+sudo iptables -A OUTPUT -p udp --dport 53 -d 1.1.1.1 -j ACCEPT
+sudo iptables -A OUTPUT -p udp --dport 53 -j DROP
+```
+
+---
+
+## Block FTP Bruteforce
+
+**Detection:**
+```
+Filter: ftp.response.code == 530
+Color: RED (multiple)
+Source: 203.0.113.75
+Pattern: 50+ failed attempts
+```
+
+**iptables Rule:**
+```bash
+# Rate limit FTP
+sudo iptables -A INPUT -p tcp --dport 21 -m state --state NEW -m recent --set
+sudo iptables -A INPUT -p tcp --dport 21 -m state --state NEW -m recent --update --seconds 60 --hitcount 5 -j DROP
+
+# Block specific attacker
+sudo iptables -A INPUT -s 203.0.113.75 -p tcp --dport 21 -j DROP
+
+# Better: Disable FTP entirely
+sudo systemctl stop vsftpd
+sudo systemctl disable vsftpd
+```

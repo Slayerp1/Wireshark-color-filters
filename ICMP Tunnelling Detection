@@ -1,0 +1,91 @@
+# ICMP Tunnelling Detection
+
+---
+
+## Why Detect ICMP Tunnelling?
+
+- Data exfiltration
+- Covert C2 channels
+- Bypasses firewalls
+- Steals sensitive data
+
+---
+
+## Large ICMP Payload (CRITICAL)
+
+```
+Name: ICMP Tunnelling - Large Payload
+Filter: data.len > 64 and icmp
+Color: Magenta
+Background: [65535,0,65535]
+Foreground: [65535,65535,65535]
+```
+What it detects: ICMP packets >64 bytes = hiding data
+When to use: Data exfiltration detection
+Why 64 bytes: Normal ping = 64 bytes, larger = suspicious
+
+---
+
+## ICMP Monitor
+
+```
+Name: ICMP Traffic - Monitor
+Filter: icmp
+Color: Light Pink
+Background: [65535,46774,49601]
+Foreground: [0,0,0]
+```
+What it detects: All ICMP traffic
+When to use: General ICMP monitoring
+
+---
+
+## Size Comparison
+
+```
+Normal Ping:
+Total: 98 bytes
+├─ Ethernet: 14 bytes
+├─ IP: 20 bytes
+├─ ICMP Header: 8 bytes
+└─ Data: 56 bytes ✅ LIGHT PINK
+
+Suspicious/Tunnelling:
+Total: 542 bytes
+├─ Ethernet: 14 bytes
+├─ IP: 20 bytes
+├─ ICMP Header: 8 bytes
+└─ Data: 500 bytes ⚠️ MAGENTA (8.5x larger!)
+```
+
+---
+
+## Example Detection
+
+```
+Normal ping:
+Packet #538: ICMP 98 bytes  ← Light Pink ✅
+
+Tunnelling:
+Packet #544: ICMP 542 bytes ← MAGENTA 🚨
+Packet #545: ICMP 542 bytes ← MAGENTA 🚨
+Packet #546: ICMP 542 bytes ← MAGENTA 🚨
+
+Pattern: Consistent large payloads
+Contains: Stolen files, credentials, data
+Action: Block source, investigate payload
+```
+
+---
+
+## Quick Investigation
+
+```bash
+# Apply filter
+data.len > 64 and icmp
+
+# Magenta packets = data exfiltration
+# Check packet details → expand "Data" section
+# Look for encoded/encrypted content
+# Block source IP immediately
+```

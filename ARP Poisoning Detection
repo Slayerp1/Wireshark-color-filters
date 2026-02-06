@@ -1,0 +1,108 @@
+# ARP Poisoning Detection
+
+---
+
+## Why Detect ARP Poisoning?
+
+- Man-in-the-Middle attacks
+- Password interception
+- Session hijacking
+- SSL stripping
+
+---
+
+## Duplicate IP Detection (CRITICAL)
+
+```
+Name: ARP Duplicate IP - Spoofing
+Filter: arp.duplicate-address-detected or arp.duplicate-address-frame
+Color: Dark Red
+Background: [35723,0,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Two MACs claiming same IP = ATTACK
+When to use: PRIMARY MITM detector
+Why it's critical: Automatic Wireshark detection of spoofing
+
+---
+
+## ARP Flooding
+
+```
+Name: ARP Flooding Attack
+Filter: ((arp) && (arp.opcode == 1))
+Color: Red
+Background: [65535,0,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Mass ARP requests (network mapping)
+When to use: Network scanning detection
+
+---
+
+## Gratuitous ARP
+
+```
+Name: Gratuitous ARP - Check for Spoofing
+Filter: arp.dst.hw_mac==00:00:00:00:00:00
+Color: Orange
+Background: [65535,42405,0]
+Foreground: [0,0,0]
+```
+What it detects: Unsolicited ARP replies (possible attack)
+When to use: Suspicious ARP announcements
+
+---
+
+## ARP Requests (Monitoring)
+
+```
+Name: ARP Requests
+Filter: arp.opcode == 1
+Color: Yellow
+Background: [65535,65535,39321]
+Foreground: [0,0,0]
+```
+What it detects: All ARP requests
+When to use: Normal monitoring
+
+---
+
+## ARP Responses (Monitoring)
+
+```
+Name: ARP Responses
+Filter: arp.opcode == 2
+Color: Light Green
+Background: [37008,61166,37008]
+Foreground: [0,0,0]
+```
+What it detects: All ARP replies
+When to use: Normal monitoring
+
+---
+
+## Example Detection
+
+```
+Packet #42: MAC aa:bb:cc:dd:ee:ff says "192.168.0.1 is mine" ← DARK RED
+Packet #43: MAC 11:22:33:44:55:66 says "192.168.0.1 is mine" ← DARK RED
+
+Alert: Duplicate IP detected!
+Real Gateway: aa:bb:cc:dd:ee:ff (verified)
+Attacker: 11:22:33:44:55:66
+Action: Block attacker MAC immediately
+```
+
+---
+
+## Quick Investigation
+
+```bash
+# Apply filter
+arp.duplicate-address-detected
+
+# Dark red packets = ATTACK IN PROGRESS
+# Check which MAC is legitimate (verify with router)
+# Block attacker MAC via firewall
+```

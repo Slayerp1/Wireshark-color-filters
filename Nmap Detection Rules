@@ -1,0 +1,79 @@
+# Nmap Detection Rules
+
+---
+
+## Why Detect Nmap?
+
+- First step in most attacks
+- Reveals reconnaissance activity
+- Indicates potential breach attempt
+- Allows early response
+
+---
+
+## TCP SYN Scan (Stealth Scan)
+
+```
+Name: Nmap TCP SYN Scan
+Filter: tcp.flags.syn==1 and tcp.flags.ack==0 and tcp.window_size > 1024
+Color: Red
+Background: [65535,0,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Half-open connections typical of `nmap -sS`
+When to use: Detecting stealth port scans
+
+---
+
+## TCP Connect Scan
+
+```
+Name: Nmap TCP Connect Scan
+Filter: tcp.flags.syn==1 and tcp.flags.ack==0
+Color: Red
+Background: [65535,0,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Complete TCP handshakes for scanning
+When to use: Detecting full connection scans
+
+---
+
+## Service/OS Detection
+
+```
+Name: Nmap Service Detection
+Filter: tcp.flags == 0x002 and tcp.analysis.flags
+Color: Red
+Background: [65535,0,0]
+Foreground: [65535,65535,65535]
+```
+What it detects: Service enumeration and OS fingerprinting
+When to use: Detecting aggressive scans
+
+---
+
+## Example Detection
+
+```
+Packet #544: 203.0.113.50 → 192.168.0.198 [SYN] Port 22  ← RED
+Packet #545: 203.0.113.50 → 192.168.0.198 [SYN] Port 80  ← RED
+Packet #546: 203.0.113.50 → 192.168.0.198 [SYN] Port 443 ← RED
+
+Pattern: Sequential port scanning from 203.0.113.50
+Action: Investigate and block source IP
+```
+
+---
+
+## Quick Investigation
+
+```bash
+# Apply filter in Wireshark
+tcp.flags.syn==1 and tcp.flags.ack==0
+
+# See all red packets = port scans
+# Note source IP
+# Count packets: Statistics → Conversations
+# Generate firewall rule to block
+```
